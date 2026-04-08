@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Multiverso de Sockets</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div id="pantalla-login" class="pantalla activa">
+        <h1>🔐 Acceso al Multiverso</h1>
+        <div class="card">
+            <input type="text" id="auth-user" placeholder="Usuario" style="width: 80%; padding: 10px; margin-bottom: 10px;">
+            <input type="password" id="auth-pass" placeholder="Contraseña" style="width: 80%; padding: 10px; margin-bottom: 10px;">
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button onclick="auth('login')" class="btn-sala">Entrar</button>
+                <button onclick="auth('registro')" style="background: #6b7280; color: white; border:none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">Registrarse</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pantalla-lobby" class="pantalla oculta">
+        <h1>👋 Bienvenido al Lobby</h1>
+        <div class="menu-salas">
+            <button onclick="entrarSala('sala:encuesta')" class="btn-sala">📊 Sala de Encuestas</button>
+            <button onclick="entrarSala('sala:chat')" class="btn-sala">💬 Sala de Chat</button>
+            <button onclick="entrarSala('sala:juego')" class="btn-sala">🎮 Piedra, Papel, Tijera</button>
+        </div>
+    </div>
+
+    <div id="pantalla-encuesta" class="pantalla oculta">
+        <button onclick="volverAlLobby()" class="btn-volver">⬅ Volver al Lobby</button>
+        <h1>Votación de Lenguajes</h1>
+        <div class="card">
+            <div id="votos-container" class="grid-opciones"></div>
+        </div>
+        <div class="reacciones">
+            <button onclick="enviarReaccion('🔥')">🔥</button>
+            <button onclick="enviarReaccion('🚀')">🚀</button>
+            <button onclick="enviarReaccion('❤️')">❤️</button>
+        </div>
+    </div>
+
+    <div id="pantalla-chat" class="pantalla oculta">
+        <button onclick="volverAlLobby()" class="btn-volver">⬅ Volver al Lobby</button>
+        <h1>💬 Chat Grupal</h1>
+        <div class="card">
+            <div id="ventana-chat" class="ventana-mensajes"></div>
+            <div class="input-area">
+                <input type="text" id="chat-mensaje" placeholder="Escribe un mensaje...">
+                <button onclick="enviarMensaje()">Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pantalla-juego" class="pantalla oculta">
+        <button onclick="volverAlLobby()" class="btn-volver">⬅ Volver al Lobby</button>
+        <h1>🎮 Duelo en Tiempo Real</h1>
+        <div class="card">
+            <p id="juego-estado">Elige tu movimiento:</p>
+            <div class="grid-opciones">
+                <button onclick="enviarJugada('piedra')">🪨 Piedra</button>
+                <button onclick="enviarJugada('papel')">📄 Papel</button>
+                <button onclick="enviarJugada('tijera')">✂️ Tijera</button>
+            </div>
+            <h2 id="juego-resultado-texto" style="margin-top:20px; color:#2563eb;"></h2>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        let socket = io();
+        let usuarioLogueado = null;
+
+        // --- AUTENTICACIÓN ---
+        async function auth(tipo) {
+            const user = document.getElementById('auth-user').value;
+            const pass = document.getElementById('auth-pass').value;
+
+            if (!user || !pass) return alert("Completa los campos");
+
+            const response = await fetch(`/${tipo}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user, pass })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                if (tipo === 'registro') alert("¡Usuario registrado!");
+                else {
+                    usuarioLogueado = data.username;
+                    document.getElementById('pantalla-login').className = 'pantalla oculta';
+                    document.getElementById('pantalla-lobby').className = 'pantalla activa';
+                }
+            } else alert(data.message);
+        }
+
+        // --- NAVEGACIÓN ---
+        function entrarSala(nombreSala) {
+            socket.emit('unirse:sala', nombreSala);
+            document.querySelectorAll('.pantalla').forEach(p => p.className = 'pantalla oculta');
+            const idPantalla = nombreSala.replace('sala:', 'pantalla-');
+            document.getElementById(idPantalla).className = 'pantalla activa';
+        }
+
+        function volverAlLobby() {
+            socket.emit('unirse:sala', 'lobby');
+            document.querySelectorAll('.pantalla').forEach(p => p.className = 'pantalla oculta');
+            document.getElementById('pantalla-lobby').className = 'pantalla activa';
+        }
+
+        // --- ENCUESTA ---
+        function actualizarVotos(datos) {
+            const contenedor = document.getElementById('votos-container');
+            if (!contenedor) return;
+            contenedor.innerHTML = '';
+            for (let lang in datos.opciones) {
+                const btn = document.createElement('button');
+                btn.className = 'btn-voto';
+                btn.innerHTML = `<span>${lang}</span> <span class="badge">${datos.opciones[lang]}</span>`;
+                btn.onclick = () => socket.emit('encuesta:votar', { username: usuarioLogueado, opcion: lang });
+                contenedor.appendChild(btn);
+            }
+        }
+
+        // --- CHAT Y JUEGO ---
+        function enviarMensaje() {
+            const msg = document.getElementById('chat-mensaje').value;
+            if (msg.trim() !== "") {
+                socket.emit('chat:enviar', { usuario: usuarioLogueado, mensaje: msg });
+                document.getElementById('chat-mensaje').value = '';
+            }
+        }
+        function enviarJugada(opcion) {
+            socket.emit('juego:movimiento', opcion);
+            document.getElementById('juego-estado').innerText = "Esperando...";
+        }
+        function enviarReaccion(emoji) { socket.emit('reaccion:enviar', emoji); }
+
+        // --- LISTENERS ---
+        socket.on('encuesta:estado', actualizarVotos);
+        socket.on('encuesta:resultado', actualizarVotos);
+        socket.on('encuesta:error', msg => alert(msg));
+        socket.on('chat:notificar', data => {
+            const ventana = document.getElementById('ventana-chat');
+            const div = document.createElement('div');
+            div.className = 'mensaje';
+            div.innerHTML = `<small>${data.hora}</small> <strong>${data.usuario}:</strong> ${data.mensaje}`;
+            ventana.appendChild(div);
+            ventana.scrollTop = ventana.scrollHeight;
+        });
+        socket.on('juego:resultado', data => {
+            document.getElementById('juego-estado').innerText = "¡Duelo terminado!";
+            document.getElementById('juego-resultado-texto').innerText = `${data.m1} vs ${data.m2} -> ${data.resultado}`;
+        });
+        socket.on('reaccion:mostrar', emoji => {
+            const el = document.createElement('div');
+            el.innerText = emoji; el.className = 'emoji-animado';
+            el.style.left = Math.random() * 80 + 10 + 'vw';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 2000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+body {
+    font-family: sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+}
+
+.pantalla {
+    width: 100%;
+    max-width: 450px;
+    text-align: center;
+}
+
+.oculta {
+    display: none !important;
+}
+
+.activa {
+    display: block !important;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin-top: 20px;
+}
+
+.menu-salas {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.btn-sala {
+    padding: 15px;
+    border-radius: 8px;
+    border: 2px solid #2563eb;
+    background: white;
+    color: #2563eb;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-sala:hover {
+    background: #2563eb;
+    color: white;
+}
+
+.grid-opciones {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.btn-voto {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px;
+    border: 1px solid #ddd;
+    background: #fff;
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.badge {
+    background: #2563eb;
+    color: white;
+    padding: 2px 10px;
+    border-radius: 12px;
+}
+
+.ventana-mensajes {
+    height: 300px;
+    overflow-y: auto;
+    background: #f9f9f9;
+    border: 1px solid #eee;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    text-align: left;
+}
+
+.mensaje {
+    background: #eef2ff;
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+}
+
+.input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.input-area input {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+.emoji-animado {
+    position: fixed;
+    bottom: 0;
+    font-size: 2.5rem;
+    pointer-events: none;
+    animation: subir 2s forwards;
+}
+
+@keyframes subir {
+    0% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-500px);
+        opacity: 0;
+    }
+}
+
+.btn-volver {
+    background: #64748b;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
